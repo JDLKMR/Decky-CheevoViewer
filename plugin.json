@@ -1,0 +1,10 @@
+{
+  "name": "CheevoViewer",
+  "author": "JD",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["retroachievements", "achievements", "viewer"],
+    "description": "Adds a simple QAM RetroAchievements viewer."
+  }
+}
