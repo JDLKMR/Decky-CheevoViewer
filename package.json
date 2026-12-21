@@ -1,6 +1,10 @@
 {
   "name": "cheevo-viewer",
   "version": "1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JDLKMR/Decky-CheevoViewer.git"
+  },
   "description": "Adds a simple QAM RetroAchievements viewer.",
   "type": "module",
   "scripts": {
