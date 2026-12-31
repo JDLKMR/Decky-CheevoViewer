@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 import decky
 
 API_BASE = "https://retroachievements.org/API/"
-VERSION = getattr(decky, "DECKY_PLUGIN_VERSION", "1.0.0")
+VERSION = getattr(decky, "DECKY_PLUGIN_VERSION", "1.0.1")
 SETTINGS_PATH = os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "cheevoviewer.json")
 GAMELIST_DIR = os.path.join(decky.DECKY_PLUGIN_RUNTIME_DIR, "gamelists")
 GAMELIST_TTL = 3 * 24 * 3600
@@ -328,7 +328,7 @@ class Plugin:
 
     async def get_awards(self) -> Dict[str, Any]:
         try:
-            d = await _ra("API_GetUserAwards.php", {"u": _state["username"]}, ttl=120)
+            d = await _ra("API_GetUserAwards.php", {"u": _state["username"]}, ttl=0)
             counts = {
                 "total": to_int(pick(d, "TotalAwardsCount", "totalAwardsCount")),
                 "mastery": to_int(pick(d, "MasteryAwardsCount", "masteryAwardsCount")),
@@ -368,7 +368,7 @@ class Plugin:
             progress = await _ra(
                 "API_GetGameInfoAndUserProgress.php",
                 {"g": game_id, "u": _state["username"], "a": 1},
-                ttl=30,
+                ttl=0,  # unlock status must be current
             )
             # The progress endpoint omits achievement types (missable / progression / win
             # condition), but the extended endpoint includes them. Types are best effort.

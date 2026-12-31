@@ -13,7 +13,7 @@ interface Props {
 }
 
 function AwardsSection() {
-  const { loading, res, reload } = useResult(() => getAwards(), [], "awards");
+  const { loading, res, reload } = useResult(() => getAwards(), [], "awards", true);
   const [limit, setLimit] = useState(PAGE);
 
   if (loading) return <PanelSection title="Awards"><Loading label="Loading awards…" /></PanelSection>;

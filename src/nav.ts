@@ -17,6 +17,8 @@ export interface NavState {
   filter: Filter;
   sort: SortKey;
   showUnlocked: boolean;
+  /** True while "Unlocked" is on only because the Recently Unlocked sort turned it on. */
+  autoUnlocked: boolean;
   searchConsole: number | null;
 }
 
@@ -29,6 +31,7 @@ const DEFAULTS: NavState = {
   filter: "all",
   sort: "listed",
   showUnlocked: false,
+  autoUnlocked: false,
   searchConsole: null,
 };
 
@@ -52,6 +55,15 @@ export function resetNav() {
 
 export function pickGame(g: GameBrief | null) {
   setNav({ override: g, viewGameId: g ? g.id : null, section: "achievements", detail: null });
+}
+
+/** Recently Unlocked needs unlocked achievements shown; leaving it undoes only what it turned on. */
+export function pickSort(sort: SortKey) {
+  if (sort === "recent") {
+    setNav(state.showUnlocked ? { sort } : { sort, showUnlocked: true, autoUnlocked: true });
+  } else {
+    setNav(state.autoUnlocked ? { sort, showUnlocked: false, autoUnlocked: false } : { sort });
+  }
 }
 
 export function canGoBack(s: NavState): boolean {

@@ -1,4 +1,4 @@
-import { ButtonItem, DialogButton, Focusable, PanelSectionRow, Spinner } from "@decky/ui";
+import { ButtonItem, DialogButton, Focusable, PanelSectionRow, Spinner, useQuickAccessVisible } from "@decky/ui";
 import { CSSProperties, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { FaArrowLeft, FaChevronDown, FaChevronUp } from "react-icons/fa";
 import { Result, Err } from "../api";
@@ -217,8 +217,13 @@ export function clearResultCache() {
   resultCache.clear();
 }
 
-/** Runs an async call and tracks loading and result state. Re-runs when deps change. */
-export function useResult<T>(fn: () => Promise<Result<T>>, deps: unknown[], cacheKey?: string) {
+/**
+ * Runs an async call and tracks loading and result state. Re-runs when deps change, and with
+ * refreshOnOpen also each time the QAM is opened again (the panel can stay mounted while it's closed).
+ */
+export function useResult<T>(fn: () => Promise<Result<T>>, deps: unknown[], cacheKey?: string, refreshOnOpen = false) {
+  const visible = useQuickAccessVisible();
+  const active = !refreshOnOpen || visible;
   const key = cacheKey ?? null;
   type State = { key: string | null; loading: boolean; res: Result<T> | null };
   const fromCache = (k: string | null): State => {
@@ -234,23 +239,27 @@ export function useResult<T>(fn: () => Promise<Result<T>>, deps: unknown[], cach
   const view = state.key === key ? state : fromCache(key);
 
   useEffect(() => {
+    if (!active) return;
     let alive = true;
     setState(fromCache(key));
     fnRef
       .current()
       .then((res) => {
         if (res.ok && key) resultCache.set(key, res);
-        if (alive) setState({ key, loading: false, res });
+        // A failed background refresh keeps the data already on screen.
+        const kept = !res.ok && refreshOnOpen && key ? (resultCache.get(key) as Result<T> | undefined) : undefined;
+        if (alive) setState({ key, loading: false, res: kept ?? res });
       })
       .catch((e) => {
         const err: Err = { ok: false, error: `Something went wrong: ${String(e)}` };
-        if (alive) setState({ key, loading: false, res: err });
+        const kept = refreshOnOpen && key ? (resultCache.get(key) as Result<T> | undefined) : undefined;
+        if (alive) setState({ key, loading: false, res: kept ?? err });
       });
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick]);
+  }, [...deps, tick, active]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
   return { loading: view.loading, res: view.res, reload };

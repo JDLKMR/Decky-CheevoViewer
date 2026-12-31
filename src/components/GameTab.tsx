@@ -82,7 +82,7 @@ function GameView({
   }, [game.id, viewGameId]);
 
   if (detail?.type === "achievement") {
-    return <AchievementDetail a={detail.ach} onBack={() => setNav({ detail: null })} />;
+    return <AchievementDetail gameId={game.id} a={detail.ach} onBack={() => setNav({ detail: null })} />;
   }
   if (detail?.type === "leaderboard") {
     return <LeaderboardDetail lb={detail.lb} username={username} onBack={() => setNav({ detail: null })} />;

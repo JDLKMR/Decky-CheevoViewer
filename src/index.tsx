@@ -1,4 +1,4 @@
-import { Focusable, PanelSection, PanelSectionRow, staticClasses } from "@decky/ui";
+import { Focusable, PanelSection, PanelSectionRow, staticClasses, useQuickAccessVisible } from "@decky/ui";
 import { definePlugin } from "@decky/api";
 import { useCallback, useEffect, useState } from "react";
 import { FaTrophy } from "react-icons/fa";
@@ -11,7 +11,7 @@ import { LoginForm } from "./components/Login";
 import { ProfileTab } from "./components/ProfileTab";
 import { Loading, SegButton, clearResultCache } from "./components/ui";
 
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const POLL_MS = 30000;
 
 // Decky lays the title out in a flex row, so a bare title div is only as wide as its text. Growing
@@ -28,30 +28,34 @@ const TITLE_STYLES = `
 let cachedSettings: Settings | null = null;
 let cachedSummary: Result<Summary> | null = null;
 
-/** Loads the user summary and keeps it fresh while the panel is open. */
+/** Loads the user summary, refreshing it when the QAM is opened and periodically while it stays open. */
 function useSummary(enabled: boolean) {
   const [state, setState] = useState<{ loading: boolean; res: Result<Summary> | null }>(
     cachedSummary ? { loading: false, res: cachedSummary } : { loading: true, res: null }
   );
+
+  const visible = useQuickAccessVisible();
 
   const load = useCallback(async (force: boolean, silent: boolean) => {
     if (!silent) setState((s) => ({ ...s, loading: true }));
     try {
       const res = await getSummary(force);
       if (res.ok) cachedSummary = res;
-      setState({ loading: false, res });
+      // A failed quiet refresh keeps the data already on screen.
+      setState({ loading: false, res: !res.ok && silent && cachedSummary ? cachedSummary : res });
     } catch (e) {
-      setState({ loading: false, res: { ok: false, error: `Something went wrong: ${String(e)}` } });
+      const err: Result<Summary> = { ok: false, error: `Something went wrong: ${String(e)}` };
+      setState({ loading: false, res: silent && cachedSummary ? cachedSummary : err });
     }
   }, []);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !visible) return;
     // With a cached summary the page is already drawn, so refresh quietly instead of flagging it as loading.
-    load(false, cachedSummary !== null);
+    load(true, cachedSummary !== null);
     const timer = window.setInterval(() => load(false, true), POLL_MS);
     return () => window.clearInterval(timer);
-  }, [enabled, load]);
+  }, [enabled, visible, load]);
 
   return { ...state, refresh: () => load(true, false) };
 }

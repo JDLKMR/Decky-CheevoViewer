@@ -1,6 +1,6 @@
 import { ButtonItem, PanelSection, PanelSectionRow, Toggle } from "@decky/ui";
 import { useMemo, useState } from "react";
-import { Filter, SortKey, setNav, useNav } from "../nav";
+import { Filter, SortKey, pickSort, setNav, useNav } from "../nav";
 import { Achievement, GameData, getGame } from "../api";
 import { badgeUrl, formatDate, openExternal, SITE } from "../util";
 import { BackButton, Chip, ErrorBox, InlinePicker, ListRow, Loading, MUTED, Note, ShowMore, Stat, clamp, useResult } from "./ui";
@@ -16,12 +16,12 @@ const FILTERS: { data: Filter; label: string }[] = [
 
 const SORTS: { data: SortKey; label: string }[] = [
   { data: "listed", label: "Listed Order" },
+  { data: "recent", label: "Recently Unlocked" },
   { data: "missable_first", label: "Missable First" },
   { data: "points_desc", label: "Points (High to Low)" },
   { data: "points_asc", label: "Points (Low to High)" },
   { data: "rarity", label: "Rarity (Rarest First)" },
   { data: "title", label: "Title (A to Z)" },
-  { data: "recent", label: "Recently Unlocked" },
 ];
 
 const PAGE = 40;
@@ -112,7 +112,10 @@ function AchievementRow({ a, onOpen }: { a: Achievement; onOpen: (a: Achievement
   );
 }
 
-export function AchievementDetail({ a, onBack }: { a: Achievement; onBack: () => void }) {
+export function AchievementDetail({ gameId, a: opened, onBack }: { gameId: number; a: Achievement; onBack: () => void }) {
+  // `opened` is a snapshot from when the row was picked, so look up its current state.
+  const { res } = useResult(() => getGame(gameId), [gameId], `game:${gameId}`, true);
+  const a = (res && res.ok ? res.achievements.find((x) => x.id === opened.id) : undefined) ?? opened;
   return (
     <>
       <PanelSection>
@@ -160,7 +163,7 @@ export function AchievementDetail({ a, onBack }: { a: Achievement; onBack: () =>
 }
 
 export function AchievementsPanel({ gameId, onOpen }: { gameId: number; onOpen: (a: Achievement) => void }) {
-  const { loading, res, reload } = useResult(() => getGame(gameId), [gameId], `game:${gameId}`);
+  const { loading, res, reload } = useResult(() => getGame(gameId), [gameId], `game:${gameId}`, true);
   const { filter, sort, showUnlocked } = useNav();
   const [limit, setLimit] = useState(PAGE);
 
@@ -215,7 +218,8 @@ export function AchievementsPanel({ gameId, onOpen }: { gameId: number; onOpen: 
                 <Toggle
                   value={showUnlocked}
                   onChange={(v) => {
-                    setNav({ showUnlocked: v });
+                    // Flipping the switch yourself makes it your setting, so changing sort leaves it alone.
+                    setNav({ showUnlocked: v, autoUnlocked: false });
                     setLimit(PAGE);
                   }}
                 />
@@ -228,7 +232,7 @@ export function AchievementsPanel({ gameId, onOpen }: { gameId: number; onOpen: 
             options={SORTS}
             value={sort}
             onChange={(v) => {
-              setNav({ sort: v });
+              pickSort(v);
               setLimit(PAGE);
             }}
           />
